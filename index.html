@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>इम्पोस्टर कौन?</title>
+<meta name="claude:search" content="A Hindi imposter word party game for people sitting together, each on their own phone. Players enter the same room number, see a secret word except one imposter, then describe it and guess who is bluffing.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#eef0ff;--fg:#1d1b46;--card:#fff;--hi:#ffc531;--btn:#4a3fd1;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17153a;--fg:#f1f0ff;--card:#27245a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#17153a;--fg:#f1f0ff;--card:#27245a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 18px/1.5 'Baloo 2',sans-serif}
+main{max-width:420px;margin:auto;padding:20px}
+h1{font-size:2.4rem;margin:0 0 8px;font-weight:800}
+label{display:block;margin:12px 0 4px}
+input,select,button{width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--btn);background:var(--card);color:var(--fg)}
+button{background:var(--btn);color:#fff;font-weight:800;margin-top:14px;cursor:pointer}
+button.alt{background:transparent;color:var(--fg)}
+#secret{background:var(--hi);color:#1d1b46;border:0;min-height:220px;font-size:2rem;border-radius:28px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none}
+#tv{position:fixed;inset:0;overflow:auto;background:var(--bg);padding:16px;text-align:center;z-index:2}
+#seats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 3vw;margin:12px 0}
+.seat{width:80px;font-size:52px;line-height:1.1}
+.man{display:block;position:relative;height:60px}
+.hole{display:block;height:20px;border-radius:50%;background:transparent}
+.seat b{display:block;font-size:22px}
+.out .hole{background:#000}
+.out .man{animation:fall 2s forwards}
+@keyframes fall{25%{transform:translateY(-35px)}60%{transform:translateY(0)}100%{transform:translateY(55px) scale(0);opacity:0}}
+#result{font-size:2rem;font-weight:800;min-height:3rem}
+#tv input,#tv button{max-width:320px}
+</style>
+</head>
+<body>
+<main>
+<h1>इम्पोस्टर कौन?</h1>
+<section id="setup">
+<p>सब लोग एक ही रूम नंबर और खिलाड़ियों की गिनती डालें। हर किसी का खिलाड़ी नंबर अलग हो।</p>
+<label for="code">रूम नंबर (कोई भी 4 अंक)</label>
+<input id="code" inputmode="numeric" maxlength="4" placeholder="जैसे 4827">
+<label for="count">कितने खिलाड़ी</label><select id="count"></select>
+<label for="me">आपका खिलाड़ी नंबर</label><select id="me"></select>
+<label for="round">राउंड (सबका एक जैसा)</label><input id="round" type="number" min="1" value="1">
+<button id="go">खेल शुरू करें</button>
+<button id="astv" class="alt">यह TV है (कुर्सियाँ दिखाएँ)</button>
+<p id="err" role="alert"></p>
+</section>
+<section id="play" hidden>
+<p id="info"></p>
+<button id="secret">दबाकर रखें और अपना शब्द देखें</button>
+<p>बारी-बारी से हर कोई शब्द के बारे में एक इशारा दे, पर शब्द न बोले। फिर सब मिलकर वोट करें कि इम्पोस्टर कौन है। पकड़े जाने पर इम्पोस्टर शब्द का सही अंदाज़ा लगा ले, तो वही जीतता है।</p>
+<button id="reveal" class="alt">वोट के बाद: इम्पोस्टर दिखाएँ</button>
+<p id="answer" aria-live="polite"></p>
+<label for="pick">वोट वाला खिलाड़ी नंबर (सिर्फ़ एक फ़ोन से भेजें)</label><input id="pick" inputmode="numeric">
+<button id="send">TV पर भेजें</button>
+<p id="sent" role="status"></p>
+<button id="next">अगला राउंड</button>
+<button id="back" class="alt">सेटिंग बदलें</button>
+</section>
+<section id="tv" hidden>
+<p id="tvinfo"></p>
+<div id="seats"></div>
+<p id="result" aria-live="polite"></p>
+<button id="tvclose" class="alt">वापस</button>
+</section>
+</main>
+<script>
+const W="आम,समोसा,क्रिकेट,हाथी,स्कूल,शादी,ट्रेन,पतंग,मोबाइल,चाय,दिवाली,होली,पानीपुरी,अस्पताल,बारिश,साइकिल,जलेबी,बाज़ार,शेर,पंखा,फ्रिज,हवाई जहाज़,डॉक्टर,पुलिस,सिनेमा,रसोई,छाता,घड़ी,तकिया,आइसक्रीम,बंदर,चश्मा,नदी,पहाड़,किसान,दर्ज़ी,गुब्बारा,बिरयानी,रिक्शा,झूला,कंघी,टीवी,लड्डू,मोर,चप्पल,दूधवाला,कैमरा,मंदिर,मेला,रज़ाई".split(",");
+const $=id=>document.getElementById(id);
+for(let i=3;i<=12;i++)$("count").add(new Option(i,i));
+for(let i=1;i<=12;i++)$("me").add(new Option(i,i));
+$("count").value=7;
+try{const s=JSON.parse(localStorage.getItem("imp")||"{}");for(const k in s)$(k).value=s[k]}catch(e){}
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;h=Math.imul(h,2246822507);h^=h>>>13;h=Math.imul(h,3266489909);return(h^h>>>16)>>>0}
+function game(c=$("code").value,n=+$("count").value,r=+$("round").value){
+const order=W.map((w,i)=>[hash(c+"w"+i),w]).sort((a,b)=>a[0]-b[0]);
+return{word:order[(r-1)%W.length][1],imp:hash(c+"-"+r+"-"+n)%n+1}}
+function save(){try{const s={};["code","count","me","round"].forEach(k=>s[k]=$(k).value);localStorage.setItem("imp",JSON.stringify(s))}catch(e){}}
+const hidden="दबाकर रखें और अपना शब्द देखें";
+function show(){save();$("setup").hidden=true;$("play").hidden=false;$("answer").textContent="";$("secret").textContent=hidden;asked=false;$("reveal").textContent="वोट के बाद: इम्पोस्टर दिखाएँ";
+$("info").textContent=`रूम ${$("code").value}, राउंड ${$("round").value}, आप खिलाड़ी ${$("me").value}`}
+let asked=false;
+$("go").onclick=()=>{
+if(!/^\d{4}$/.test($("code").value))return $("err").textContent="4 अंकों का रूम नंबर डालें।";
+if(+$("me").value>+$("count").value)return $("err").textContent="खिलाड़ी नंबर, गिनती से बड़ा नहीं हो सकता।";
+if(!(+$("round").value>=1&&Number.isInteger(+$("round").value)))return $("err").textContent="राउंड 1 या उससे बड़ा पूरा अंक डालें।";
+$("err").textContent="";show()};
+const s=$("secret");
+const down=()=>{const g=game();s.textContent=g.imp==$("me").value?"आप इम्पोस्टर हैं! 🤫":g.word};
+const up=()=>s.textContent=hidden;
+s.onpointerdown=down;["pointerup","pointercancel","pointerleave","blur"].forEach(e=>s.addEventListener(e,up));
+s.onkeydown=e=>{if(e.key==" "||e.key=="Enter")down()};s.onkeyup=up;s.oncontextmenu=e=>e.preventDefault();
+$("reveal").onclick=()=>{if(!asked){asked=true;$("reveal").textContent="पक्का? दोबारा दबाएँ";return}
+const g=game();$("answer").textContent=`इम्पोस्टर था खिलाड़ी ${g.imp}। शब्द था: ${g.word}`};
+$("next").onclick=()=>{$("round").value=+$("round").value+1;show()};
+$("back").onclick=()=>{$("play").hidden=true;$("setup").hidden=false};
+const DB="https://imposter-game-8e91f-default-rtdb.asia-southeast1.firebasedatabase.app/rooms/";
+let es,last,out=[],drawn="",queue=Promise.resolve();
+$("send").onclick=async()=>{const p=+$("pick").value,n=+$("count").value;
+if(!Number.isInteger(p)||p<1||p>n)return $("sent").textContent="सही खिलाड़ी नंबर लिखें।";
+$("sent").textContent="भेज रहे हैं…";
+try{const res=await fetch(DB+$("code").value+".json",{method:"PUT",body:JSON.stringify({p,n,r:+$("round").value,t:Date.now()})});
+if(!res.ok)throw res.status;$("sent").textContent="TV पर भेज दिया ✅";$("pick").value=""}
+catch(e){$("sent").textContent="नहीं भेज पाए। इंटरनेट और Firebase के Rules देखें। ("+e+")"}};
+function seats(n,r){const k=n+"-"+r;if(k===drawn)return;drawn=k;out=[];$("seats").innerHTML="";$("result").textContent="";
+for(let i=1;i<=n;i++)$("seats").insertAdjacentHTML("beforeend",`<div class="seat"><span class="man">${["🧑","👦","👧","👨","👩","🧒","👱"][(i-1)%7]}</span><span class="hole"></span>🪑<b>${i}</b></div>`)}
+const wait=ms=>new Promise(f=>setTimeout(f,ms));
+async function drop(code,v){seats(v.n,v.r);const el=$("seats").children[v.p-1];if(!el||out.includes(v.p))return;
+out.push(v.p);el.classList.add("out");$("result").textContent="…";await wait(2200);
+$("result").textContent=v.p===game(code,v.n,v.r).imp?`खिलाड़ी ${v.p}: इम्पोस्टर पकड़ा गया! 🎉`:`खिलाड़ी ${v.p}: आपने गलत इम्पोस्टर पकड़ा ❌`}
+$("astv").onclick=()=>{const code=$("code").value;
+if(!/^\d{4}$/.test(code))return $("err").textContent="4 अंकों का रूम नंबर डालें।";
+save();drawn="";last=undefined;seats(+$("count").value,+$("round").value);$("tv").hidden=false;
+$("tvinfo").textContent="रूम "+code+": जुड़ रहे हैं…";
+es=new EventSource(DB+code+".json");
+es.addEventListener("put",e=>{const v=JSON.parse(e.data).data;$("tvinfo").textContent="रूम "+code+": वोट का इंतज़ार";
+if(last===undefined){last=v?v.t:0;return}
+if(v&&v.t!==last){last=v.t;queue=queue.then(()=>drop(code,v))}});
+es.onerror=()=>$("tvinfo").textContent="कनेक्शन नहीं हुआ। इंटरनेट और Firebase के Rules देखें।"};
+$("tvclose").onclick=()=>{if(es)es.close();$("tv").hidden=true};
+</script>
+</body>
+</html>
